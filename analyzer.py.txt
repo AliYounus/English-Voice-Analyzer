@@ -1,0 +1,124 @@
+import spacy
+
+# Load English language model
+nlp = spacy.load("en_core_web_sm")
+
+
+def analyze_sentence(sentence):
+    """
+    This function analyzes an English sentence and extracts:
+    - Tense (Past / Present / Future)
+    - Subject
+    - Main Verb
+    - Auxiliary Verb
+    - Modal Verb
+    - Direct Object
+    - Indirect Object
+    - Verb Type (Transitive / Intransitive)
+    - Voice (Active / Passive)
+    - Transformation Possibility
+    """
+
+    # Process the sentence using spaCy
+    doc = nlp(sentence)
+
+    # Initialize variables
+    subject = None
+    main_verb = None
+    auxiliary = None
+    modal = None
+    direct_object = None
+    indirect_object = None
+    voice = "Active"
+    tense = "Unknown"
+
+    # Loop through each token in the sentence
+    for token in doc:
+
+        # Identify subject (active or passive)
+        if token.dep_ in ["nsubj", "nsubjpass"]:
+            subject = token.text
+
+        # Identify main verb (ROOT of the sentence)
+        if token.dep_ == "ROOT" and token.pos_ == "VERB":
+            main_verb = token.text
+
+            # Detect simplified tense based on verb tag
+            if token.tag_ == "VBD":
+                tense = "Past"
+            elif token.tag_ in ["VBP", "VBZ"]:
+                tense = "Present"
+            elif token.tag_ == "VB":
+                tense = "Present"
+
+        # Identify auxiliary verbs (be, have, etc.)
+        if token.dep_ in ["aux", "auxpass"] and token.tag_ != "MD":
+            auxiliary = token.text
+
+        # Identify modal verbs (will, can, must...)
+        if token.tag_ == "MD":
+            modal = token.text
+            if token.text.lower() == "will":
+                tense = "Future"
+
+        # Identify direct object
+        if token.dep_ in ["dobj", "obj"]:
+            direct_object = token.text
+
+        # Identify indirect object
+        if token.dep_ == "iobj":
+            indirect_object = token.text
+
+        # Detect passive voice markers
+        if token.dep_ in ["nsubjpass", "auxpass"]:
+            voice = "Passive"
+
+    # Determine verb type
+    if direct_object:
+        verb_type = "Transitive"
+    else:
+        verb_type = "Intransitive"
+
+    # Determine transformation possibilities
+    can_convert_to_passive = False
+    can_convert_to_active = False
+
+    if voice == "Active" and direct_object:
+        can_convert_to_passive = True
+
+    if voice == "Passive":
+        # Prevent lexicalized passive such as "be born"
+        if main_verb and main_verb.lower() == "born":
+            can_convert_to_active = False
+        else:
+            can_convert_to_active = True
+
+    # Print structured output
+    print("\nSentence:", sentence)
+    print("Tense:", tense)
+    print("Subject:", subject)
+    print("Main Verb:", main_verb)
+    print("Auxiliary Verb:", auxiliary)
+    print("Modal Verb:", modal)
+    print("Direct Object:", direct_object)
+    print("Indirect Object:", indirect_object)
+    print("Verb Type:", verb_type)
+    print("Voice:", voice)
+    print("Can Transform to Passive:", can_convert_to_passive)
+    print("Can Transform to Active:", can_convert_to_active)
+    print("-" * 60)
+
+
+# Interactive testing mode
+if __name__ == "__main__":
+
+    print("English Voice & Syntax Analyzer")
+    print("Type 'exit' to stop.\n")
+
+    while True:
+        sentence = input("Enter a sentence: ")
+
+        if sentence.lower() == "exit":
+            break
+
+        analyze_sentence(sentence)
